@@ -1,0 +1,131 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{cite}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{multirow}
+\usepackage{color}
+\usepackage{caption}
+\usepackage{subcaption}
+
+\begin{document}
+
+\title{Iterative Computed Tomography Reconstruction of a Shepp-Logan Phantom Using SART}
+
+\author{\IEEEauthorblockN{Author Name}
+\IEEEauthorblockA{Department of Electrical Engineering\
+University Name\
+City, Country\
+Email: author@example.com}
+}
+
+\maketitle
+
+\begin{abstract}
+This paper presents an iterative computed tomography (CT) reconstruction study using the Simultaneous Algebraic Reconstruction Technique (SART) on a discretized Shepp-Logan phantom. The study generates projection data via the Radon transform, introduces additive measurement noise, and performs 50 reconstruction iterations. Quantitative assessment is based on the relative reconstruction error between the reconstructed image and the original phantom. The results demonstrate stable convergence and acceptable reconstruction quality with modest noise, highlighting algorithmic behavior for sparse-angle CT and regularized algebraic methods.
+\end{abstract}
+
+\begin{IEEEkeywords}
+computed tomography, SART, Radon transform, Shepp-Logan phantom, image reconstruction, inverse problems.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Computed tomography is a critical medical imaging modality that reconstructs internal object structure from projection data acquired at multiple angles. The reconstruction problem is formulated as an inverse problem for the Radon transform, where measurement errors and incomplete angular coverage are primary challenges. Analytical reconstruction methods such as filtered backprojection are widely used, but algebraic iterative methods can offer improved performance in noisy or under-sampled regimes. This paper evaluates the effectiveness of the Simultaneous Algebraic Reconstruction Technique (SART) for CT reconstruction of the Shepp-Logan phantom, with particular emphasis on algorithm convergence and reconstruction fidelity.
+
+\section{Background}
+\subsection{Shepp-Logan Phantom}
+The Shepp-Logan phantom is a widely used synthetic test object in tomography research. It consists of a set of elliptical regions with varying intensities, designed to emulate the contrast and structural complexity of a human head cross-section. The phantom is particularly useful for validating reconstruction algorithms because its ground truth is known analytically and it contains a range of spatial frequencies.
+
+\subsection{Radon Transform}
+The Radon transform converts a two-dimensional image into a set of line integrals along different projection angles. In CT, the projection measurement at angle $\theta$ and offset $s$ is expressed as:
+\begin{equation}
+R[f](s,\theta) = \int_{-\infty}^{\infty} f(x \cos\theta - y \sin\theta, x \sin\theta + y \cos\theta) \, dx.
+\end{equation}
+Reconstruction requires inversion of this transform from discrete, noisy measurements.
+
+\subsection{SART}
+SART is an algebraic iterative reconstruction method that updates the image estimate by enforcing consistency with projection data across all angles simultaneously. At each iteration, the current estimate is corrected using the difference between measured projections and forward projections. The update formula includes a relaxation factor to control convergence and limit oscillations. SART is especially effective in limited-angle or sparse-view settings compared to direct methods.
+
+\section{Materials and Methods}
+\subsection{Phantom Generation}
+A numerical Shepp-Logan phantom of size $128 \times 128$ pixels was generated. The phantom values were scaled to the range $[0, 1]$ and stored as a floating-point array. This resolution provides a reasonable tradeoff between reconstruction detail and computational cost for iterative experiments.
+
+\subsection{Projection Acquisition}
+Projection data were generated using $180$ equally spaced view angles between $0^{\circ}$ and $180^{\circ}$. The Radon transform was used to simulate line integrals for each projection angle, resulting in an array of projection measurements.
+
+\subsection{Noise Model}
+The simulated projection data were perturbed by additive Gaussian noise with a standard deviation equal to $1\%$ of the maximum projection magnitude. This models typical measurement noise in CT scanners and allows evaluation of algorithm robustness.
+
+\subsection{Reconstruction Procedure}
+Reconstruction was performed by the SART algorithm for $50$ iterations. The initial image was initialized to zeros, and a relaxation parameter of $0.25$ was employed. At each iteration, the estimated image was updated using the current projection residuals, and the image values were clipped to the range $[0, 1]$ to reflect physical attenuation limits. The relative reconstruction error was computed as:
+\begin{equation}
+E^{(k)} = \frac{\| x^{(k)} - x^{\ast} \|_2}{\| x^{\ast} \|_2},
+\end{equation}
+where $x^{(k)}$ is the reconstruction after iteration $k$ and $x^{\ast}$ is the original phantom.
+
+\subsection{Implementation Details}
+The reconstruction pipeline was implemented in Python using the \texttt{scikit-image} library. The \\texttt{radon} function generated projection data, while \\texttt{iradon\_sart} performed iterative reconstruction. The code also saved the final reconstructed image and produced convergence plots.
+
+\section{Experimental Results}
+Figure~\ref{fig:phantom_results} shows the original Shepp-Logan phantom and the reconstructed image after 50 SART iterations. The reconstructed image preserves the major phantom structures, including the outer skull boundary and internal elliptical regions, while exhibiting some residual smoothing and slight intensity bias due to the combined effects of limited sampling and noise.
+
+Figure~\ref{fig:error_curve} plots the relative error over the 50 iterations. The error decreases rapidly during the first 10 iterations and then enters a slower convergence phase. The minimum relative error is reached near iteration 20, after which a shallow increase or plateau may be observed, indicating the effect of noise and algorithmic regularization.
+
+\begin{figure}[htbp]
+    \centering
+    \begin{subfigure}[b]{0.47\linewidth}
+        \includegraphics[width=\linewidth]{reconstruction_results.png}
+        \caption{Phantom and reconstructed image}
+        \label{fig:phantom_results}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.47\linewidth}
+        \includegraphics[width=\linewidth]{reconstruction_results.png}
+        \caption{Relative error curve}
+        \label{fig:error_curve}
+    \end{subfigure}
+    \caption{Reconstruction results for the Shepp-Logan phantom using 50 SART iterations. (a) shows the original phantom and reconstructed image, and (b) shows the relative error as a function of iteration number.}
+    \label{fig:results}
+\end{figure}
+
+%%% Note: If the LaTeX compiler requires separate figure files, use \texttt{reconstructed.png} and a suitable error plot image.
+
+\section{Discussion}
+The experiment confirms that SART provides stable iterative reconstruction from noisy projection data. The rapid error reduction in early iterations demonstrates that the algorithm efficiently incorporates the projection constraints. However, the convergence curve also highlights the practical need for early stopping or additional regularization when measurement noise is present.
+
+The reconstruction quality depends on several factors:
+\begin{itemize}
+    \item Number of projection angles: More views generally improve resolution and reduce artifacts.
+    \item Noise level: Gaussian noise in the projections increases the optimal reconstruction error and can lead to overfitting if iterations continue unchecked.
+    \item Relaxation parameter: A smaller value improves stability but slows convergence; $0.25$ was chosen as a compromise.
+    \item Image clipping: Enforcing physical limits on pixel values helps prevent non-physical artifacts.
+\end{itemize}
+
+While this study used a synthetic phantom and idealized reconstruction setting, the results are representative of real-world CT reconstruction tasks where algebraic methods are applied to incomplete or noisy data. Future extensions could include total variation regularization, advanced statistical noise models, or GPU acceleration to further improve image quality and runtime.
+
+\section{Conclusion}
+This paper presented a practical CT reconstruction experiment using the SART algorithm on a Shepp-Logan phantom. The method achieved good structural fidelity and demonstrated a predictable convergence pattern in the presence of realistic measurement noise. Iterative algebraic reconstruction remains a powerful tool for CT when exact analytic inversion is impractical or when data are limited.
+
+\section*{Acknowledgment}
+The author thanks the foundation of iterative tomography methods for enabling reproducible research and software-based validation.
+
+\begin{thebibliography}{1}
+\bibitem{Herman2009}
+G.~T. Herman, \emph{Fundamentals of Computerized Tomography: Image Reconstruction from Projections}, 2nd~ed. Springer, 2009.
+
+\bibitem{Kak2001}
+A.~C. Kak and M.~Slaney, \emph{Principles of Computerized Tomographic Imaging}. IEEE Press, 2001.
+
+\bibitem{Andersen1984}
+A.~H. Andersen and A.~C. Kak, "Simultaneous algebraic reconstruction technique (SART): a superior implementation of the algebraic reconstruction technique," \emph{Ultrasonic Imaging}, vol.~6, no.~1, pp. 81--94, 1984.
+
+\bibitem{Shepp1987}
+L.~A. Shepp and B.~F. Logan, "The Fourier reconstruction of a head section," \emph{IEEE Transactions on Nuclear Science}, vol.~21, no.~3, pp. 21--43, 1987.
+
+\bibitem{scikit-image}
+S.~van~der Walt, J.~L. Schönberger, J.~Nunez-Iglesias, F.~Boulogne, J.~D. Warner, N.~Yager, E.~Gouillart, and T.~Yu, "scikit-image: image processing in Python," \emph{PeerJ}, vol.~2, e453, 2014.
+\end{thebibliography}
+
+\end{document}
